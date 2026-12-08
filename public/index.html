@@ -54,46 +54,19 @@
           <p class="section-intro">Chaque geste compte. Choisissez votre expérience, nous nous occupons du reste.</p>
         </div>
         <div class="service-grid">
-          <article class="service-card">
+          <article class="service-card featured-card">
             <span class="service-number">01</span>
             <div class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><path d="m8.12 8.12 12 12M14.8 14.8 21 21"/><circle cx="6" cy="18" r="3"/><path d="m8.12 15.88 12-12M14.8 9.2 21 3"/></svg>
             </div>
-            <h3>La coupe signature</h3>
-            <p>Diagnostic, coupe personnalisée et coiffage.</p>
-            <div class="service-meta"><span>45 MIN</span><strong>55 €</strong></div>
-          </article>
-          <article class="service-card">
-            <span class="service-number">02</span>
-            <div class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-6m0 0a6 6 0 0 0 6-6V4H6v4a6 6 0 0 0 6 6Z"/><path d="M8 4V2m4 2V2m4 2V2m-8 7h.01M12 9h.01M16 9h.01"/></svg>
-            </div>
-            <h3>Coupe &amp; taille de barbe</h3>
-            <p>La coupe signature accompagnée d’un rituel barbe précis.</p>
-            <div class="service-meta"><span>1 H 15</span><strong>85 €</strong></div>
-          </article>
-          <article class="service-card featured-card">
-            <span class="service-number">03</span>
-            <div class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 1.1 2.9L23 18l-2.9 1.1L19 22l-1.1-2.9L15 18l2.9-1.1L19 14Z"/></svg>
-            </div>
-            <h3>Le rituel complet</h3>
-            <p>Coupe, barbe, serviette chaude et soin du visage.</p>
-            <div class="service-meta"><span>1 H 30</span><strong>120 €</strong></div>
-          </article>
-          <article class="service-card">
-            <span class="service-number">04</span>
-            <div class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M5 7v10m3-10v10m3-10v10m3-10v10m3-10v10m3-10v10M3 17h18"/></svg>
-            </div>
-            <h3>Taille de barbe</h3>
-            <p>Contours nets, taille maîtrisée et finition nourrissante.</p>
-            <div class="service-meta"><span>30 MIN</span><strong>40 €</strong></div>
+            <h3>Coupe à domicile</h3>
+            <p>Une coupe personnalisée, réalisée chez vous. Déplacement inclus.</p>
+            <div class="service-meta"><span>45 MIN</span><strong>60 $</strong></div>
           </article>
         </div>
         <p class="travel-note">
           <svg class="travel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-          Frais de déplacement communiqués lors de la confirmation selon votre adresse.
+          Tarif fixe tout compris : 60 $ pour une coupe à domicile.
         </p>
       </section>
 
@@ -107,10 +80,7 @@
             <label for="service">01 <span>Votre prestation</span></label>
             <select id="service" name="service" required>
               <option value="" disabled selected>Choisir une prestation</option>
-              <option value="coupe">La coupe signature — 45 min · 55 €</option>
-              <option value="barbe">Coupe &amp; taille de barbe — 1 h 15 · 85 €</option>
-              <option value="rituel">Le rituel complet — 1 h 30 · 120 €</option>
-              <option value="entretien">Taille de barbe — 30 min · 40 €</option>
+              <option value="coupe">Coupe à domicile — 45 min · 60 $</option>
             </select>
 
             <div class="form-row">
@@ -126,20 +96,28 @@
               </div>
             </div>
 
-            <label for="address">04 <span>Votre adresse complète</span></label>
-            <input id="address" name="address" type="text" autocomplete="street-address" placeholder="N°, rue, code postal, ville" minlength="8" maxlength="300" required>
-            <p class="field-hint">Le rendez-vous se déroule à votre domicile.</p>
+            <label for="address">04 <span>Adresse de la coupe <span class="required-mark" aria-hidden="true">*</span></span></label>
+            <input id="address" name="address" type="text" autocomplete="street-address" placeholder="Rue, appartement, ville ou quartier" minlength="8" maxlength="300" aria-describedby="address-hint" required>
+            <p class="field-hint" id="address-hint">Adresse complète à Montréal, sur la Rive-Sud ou la Rive-Nord.</p>
 
             <div class="form-row">
               <div class="form-field">
-                <label for="name">05 <span>Votre nom complet</span></label>
-                <input id="name" name="name" type="text" autocomplete="name" placeholder="Prénom et nom" minlength="2" maxlength="100" required>
+                <label for="name">05 <span>Nom et prénom <span class="required-mark" aria-hidden="true">*</span></span></label>
+                <input id="name" name="name" type="text" autocomplete="name" placeholder="Prénom et nom" minlength="3" maxlength="100" required>
               </div>
               <div class="form-field">
-                <label for="phone">06 <span>Votre téléphone</span></label>
-                <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+1 514 555 0100" pattern="\+[1-9]( ?[0-9]){7,14}" title="Saisissez un numéro au format international, par exemple +15145550100." required>
+                <label for="phone">06 <span>Numéro de téléphone <span class="required-mark" aria-hidden="true">*</span></span></label>
+                <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(514) 555-0199 ou +1 514 555-0199" pattern="(?:\+?1[\s.-]?)?(?:\([2-9][0-9]{2}\)|[2-9][0-9]{2})[\s.-]?[2-9][0-9]{2}[\s.-]?[0-9]{4}" aria-describedby="phone-hint" required>
+                <span class="field-hint" id="phone-hint">Obligatoire pour vous joindre au sujet de votre rendez-vous. 10 chiffres au Canada ou format +1.</span>
               </div>
             </div>
+
+            <label for="email">07 <span>Adresse courriel <span class="optional-mark">(facultatif)</span></span></label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="vous@exemple.ca" aria-describedby="email-hint">
+            <p class="field-hint" id="email-hint">Si vous la renseignez, vous recevrez une confirmation par courriel.</p>
+
+            <label for="notes">08 <span>Instructions ou notes <span class="optional-mark">(facultatif)</span></span></label>
+            <textarea id="notes" name="notes" maxlength="1000" rows="3" placeholder="Code d'entrée, stationnement ou détails de coupe"></textarea>
 
             <div class="turnstile-wrap">
               <div id="turnstile-widget"></div>
@@ -153,13 +131,30 @@
             <p class="form-privacy">Vos informations sont utilisées uniquement pour organiser votre rendez-vous.</p>
             <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
           </form>
+          <section class="reservation-confirmation" id="reservation-confirmation" aria-labelledby="confirmation-title" aria-live="polite" hidden>
+            <p class="eyebrow"><span class="eyebrow-line"></span> RENDEZ-VOUS CONFIRMÉ</p>
+            <h3 id="confirmation-title">Votre réservation est enregistrée.</h3>
+            <dl>
+              <div><dt>Prestation</dt><dd id="confirmation-service"></dd></div>
+              <div><dt>Prix total</dt><dd id="confirmation-price"></dd></div>
+              <div><dt>Date</dt><dd id="confirmation-date"></dd></div>
+              <div><dt>Heure</dt><dd id="confirmation-time"></dd></div>
+              <div><dt>Adresse</dt><dd id="confirmation-address"></dd></div>
+              <div><dt>Nom</dt><dd id="confirmation-name"></dd></div>
+              <div><dt>Téléphone</dt><dd id="confirmation-phone"></dd></div>
+              <div id="confirmation-email-row" hidden><dt>Courriel</dt><dd id="confirmation-email"></dd></div>
+              <div id="confirmation-notes-row" hidden><dt>Instructions</dt><dd id="confirmation-notes"></dd></div>
+            </dl>
+            <p class="confirmation-email-status" id="confirmation-email-status"></p>
+            <a class="button calendar-button" id="calendar-link" download hidden>Ajouter au calendrier</a>
+          </section>
         </div>
       </section>
 
       <section class="about section-wrap" id="maison">
         <p class="eyebrow"><span class="eyebrow-line"></span> LE PRIVILÈGE DU TEMPS</p>
-        <h2>Pas de salle d’attente.<br><em>Juste vous, et le geste juste.</em></h2>
-        <p>Un service de barbier pensé pour votre rythme. Votre espace devient le salon, votre rendez-vous devient un moment à part.</p>
+        <h2>Bien plus qu’une simple coupe de cheveux.</h2>
+        <p>Chez Zkr Mobile Kutz, chaque rendez-vous est pensé comme une véritable parenthèse de détente pour décompresser loin du stress du quotidien. Dans le confort de votre espace, je prends le temps nécessaire — avec une écoute sincère et un esprit ouvert, que vous ayez envie de discuter en profondeur ou simplement de relâcher la pression. Mon objectif à chaque fin de séance est simple : que vous repartiez pleinement satisfait, apaisé et rafraîchi.</p>
         <a class="text-link" href="#reservation">Choisir mon créneau
           <svg class="icon-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
         </a>
@@ -190,7 +185,7 @@
         <div>
           <p><strong>Éditeur :</strong> Zkr Mobile Kutz — activité exploitée par [nom / raison sociale à compléter], [forme juridique], [adresse professionnelle], immatriculée sous le numéro [NEQ / numéro d’entreprise à compléter]. Contact : [adresse e-mail à compléter].</p>
           <p><strong>Hébergement :</strong> [nom et adresse de l’hébergeur à compléter].</p>
-          <p><strong>Données de réservation :</strong> le nom, le téléphone et l’adresse sont utilisés pour organiser le rendez-vous et envoyer les confirmations demandées. Ils sont conservés dans le fichier de réservation du serveur ; définissez une durée de conservation et une procédure de suppression avant la mise en production. Pour exercer vos droits ou demander la suppression de vos données, écrivez à l’adresse de contact indiquée ci-dessus.</p>
+          <p><strong>Données de réservation :</strong> le nom, le téléphone, le courriel facultatif, l’adresse et les instructions de rendez-vous sont utilisés pour organiser le rendez-vous et envoyer les confirmations demandées. Ils sont conservés dans la base de données du service ; définissez une durée de conservation et une procédure de suppression avant la mise en production. Pour exercer vos droits ou demander la suppression de vos données, écrivez à l’adresse de contact indiquée ci-dessus.</p>
           <p>Remplacez les champs entre crochets et faites vérifier ces informations selon votre statut et votre juridiction avant publication.</p>
         </div>
       </details>
