@@ -47,7 +47,11 @@ async function initializeTurnstile() {
   try {
     const response = await fetch("/api/config");
     const config = await response.json();
-    if (!response.ok || !config.turnstileEnabled || !config.turnstileSiteKey) {
+    if (!response.ok || !config.databaseConfigured) {
+      setTurnstileStatus("Base de données non configurée. Les réservations seront activées après la configuration de Neon.", "error");
+      return;
+    }
+    if (!config.turnstileEnabled || !config.turnstileSiteKey) {
       setTurnstileStatus("Protection anti-robot non configurée. La réservation est temporairement indisponible.", "error");
       return;
     }

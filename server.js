@@ -5,19 +5,24 @@ const fs = require("node:fs");
 const path = require("node:path");
 const express = require("express");
 const rateLimit = require("express-rate-limit");
+const { neon } = require("@neondatabase/serverless");
 const twilio = require("twilio");
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
-const businessName = process.env.BUSINESS_NAME || "MAISON NOIRE";
+const businessName = process.env.BUSINESS_NAME || "ZKR MOBILE KUTZ";
 const dataDirectory = path.join(__dirname, "data");
 const reservationsFile = path.join(dataDirectory, "reservations.json");
 const smsAttemptsFile = path.join(dataDirectory, "sms-attempts.json");
 const smsWindowMs = 60 * 60 * 1000;
 const smsLimit = 2;
+const bookingLimit = 5;
+const bookingWindowMs = 15 * 60 * 1000;
+const sql = process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null;
 const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY;
 const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY;
 const turnstileConfigured = Boolean(turnstileSiteKey && turnstileSecretKey);
+const bookingStorageConfigured = Boolean(sql) || !process.env.VERCEL;
 const hasAnyTwilioSetting = Boolean(
   process.env.TWILIO_ACCOUNT_SID || process.env.TWILIO_AUTH_TOKEN || process.env.TWILIO_PHONE_NUMBER
 );
@@ -60,6 +65,7 @@ const openingHours = {
 };
 
 app.disable("x-powered-by");
+if (process.env.VERCEL) app.set("trust proxy", 1);
 app.use(express.json({ limit: "10kb" }));
 app.use((_request, response, next) => {
   response.set({
@@ -86,8 +92,8 @@ app.use((_request, response, next) => {
 app.use(express.static(path.join(__dirname, "public")));
 
 const reservationLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
+  windowMs: bookingWindowMs,
+  limit: bookingLimit,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: "Trop de tentatives. Merci de réessayer dans quelques minutes." }
@@ -168,6 +174,9 @@ async function verifyTurnstile(token, remoteIp) {
 }
 
 async function verifyTurnstileRequest(request, response, next) {
+  if (!bookingStorageConfigured) {
+    return response.status(503).json({ error: "La base de données des réservations n'est pas configurée." });
+  }
   if (!turnstileConfigured) {
     return response.status(503).json({ error: "La protection anti-bot n'est pas configurée. La réservation est temporairement indisponible." });
   }
@@ -221,6 +230,18 @@ function readReservations() {
   return reservations;
 }
 
+function getLimitHash(value) {
+  const hashSecret = process.env.RATE_LIMIT_HASH_SECRET
+    || process.env.TWILIO_AUTH_TOKEN
+    || process.env.DATABASE_URL;
+  if (!hashSecret) throw new Error("RATE_LIMIT_HASH_SECRET or a persistent server-side secret must be configured.");
+  return crypto.createHmac("sha256", hashSecret).update(value || "unknown").digest("hex");
+}
+
+function hashSmsLimitKey(value) {
+  return getLimitHash(value);
+}
+
 function writeJsonFile(file, value) {
   fs.mkdirSync(dataDirectory, { recursive: true });
   const temporaryFile = `${file}.${process.pid}.tmp`;
@@ -236,14 +257,51 @@ function readSmsAttempts() {
   return attempts;
 }
 
-function hashSmsLimitKey(value) {
-  return crypto
-    .createHmac("sha256", process.env.TWILIO_AUTH_TOKEN)
-    .update(value || "unknown")
-    .digest("hex");
+async function reserveBookingAttempt(ip) {
+  if (!sql) return null;
+  const ipHash = getLimitHash(ip);
+  const [, , , inserted] = await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${"booking-limit:" + ipHash}, 0))`,
+    sql`
+      DELETE FROM booking_attempts
+      WHERE attempted_at < NOW() - INTERVAL '24 hours'
+    `,
+    sql`
+      DELETE FROM sms_attempts
+      WHERE attempted_at < NOW() - INTERVAL '24 hours'
+    `,
+    sql`
+      INSERT INTO booking_attempts (ip_hash)
+      SELECT ${ipHash}
+      WHERE (
+        SELECT COUNT(*)
+        FROM booking_attempts
+        WHERE ip_hash = ${ipHash}
+          AND attempted_at > NOW() - INTERVAL '15 minutes'
+      ) < ${bookingLimit}
+      RETURNING ip_hash
+    `
+  ]);
+  return inserted.length > 0;
 }
 
-function reserveSmsAttempts(ip, recipients) {
+async function bookingRateLimit(request, response, next) {
+  if (process.env.VERCEL && !sql) {
+    return response.status(503).json({ error: "La base de données des réservations n'est pas configurée." });
+  }
+  if (!sql) return reservationLimiter(request, response, next);
+
+  try {
+    if (!(await reserveBookingAttempt(request.ip))) {
+      return response.status(429).json({ error: "Trop de tentatives. Merci de réessayer dans quelques minutes." });
+    }
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+function reserveLocalSmsAttempts(ip, recipients) {
   const now = Date.now();
   const cutoff = now - smsWindowMs;
   const ipHash = hashSmsLimitKey(ip);
@@ -267,7 +325,97 @@ function reserveSmsAttempts(ip, recipients) {
   return true;
 }
 
-function saveReservation(reservation) {
+async function createReservation(reservation, ip, recipients) {
+  if (sql) {
+    const ipHash = getLimitHash(ip);
+    const phoneHashes = recipients.map(hashSmsLimitKey);
+    const lockKeys = [
+      `reservation:${reservation.date}`,
+      `sms-ip:${ipHash}`,
+      ...phoneHashes.map((hash) => `sms-phone:${hash}`)
+    ];
+    const locks = [...new Set(lockKeys)].sort().map(
+      (key) => sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`
+    );
+    const results = await sql.transaction([
+      ...locks,
+      sql`
+        WITH requested_sms AS (
+          SELECT phone_hash, COUNT(*)::int AS requested_count
+          FROM unnest(${phoneHashes}::text[]) AS requested(phone_hash)
+          GROUP BY phone_hash
+        ),
+        sms_allowed AS (
+          SELECT
+            (
+              (
+                SELECT COUNT(*)
+                FROM sms_attempts
+                WHERE ip_hash = ${ipHash}
+                  AND attempted_at > NOW() - INTERVAL '1 hour'
+              ) + ${recipients.length} <= ${smsLimit}
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM requested_sms
+              WHERE requested_count + (
+                SELECT COUNT(*)
+                FROM sms_attempts
+                WHERE phone_hash = requested_sms.phone_hash
+                  AND attempted_at > NOW() - INTERVAL '1 hour'
+              ) > ${smsLimit}
+            ) AS allowed
+        ),
+        inserted_reservation AS (
+          INSERT INTO reservations (
+            id, service, service_name, duration, price,
+            appointment_date, appointment_time, start_minutes,
+            address, customer_name, phone_e164, created_at
+          )
+          SELECT
+            ${reservation.id}, ${reservation.service}, ${reservation.serviceName},
+            ${reservation.duration}, ${reservation.price}, ${reservation.date}::date,
+            ${reservation.time}, ${reservation.startMinutes}, ${reservation.address},
+            ${reservation.name}, ${reservation.phone}, ${reservation.createdAt}::timestamptz
+          FROM sms_allowed
+          WHERE sms_allowed.allowed
+            AND NOT EXISTS (
+              SELECT 1
+              FROM reservations existing
+              WHERE existing.appointment_date = ${reservation.date}::date
+                AND existing.start_minutes < ${reservation.startMinutes + reservation.duration}
+                AND ${reservation.startMinutes} < existing.start_minutes + existing.duration
+            )
+          RETURNING id
+        ),
+        inserted_sms AS (
+          INSERT INTO sms_attempts (ip_hash, phone_hash)
+          SELECT ${ipHash}, requested_sms.phone_hash
+          FROM requested_sms
+          CROSS JOIN inserted_reservation
+          RETURNING phone_hash
+        )
+        SELECT
+          (SELECT COUNT(*)::int FROM inserted_reservation) AS reservations_created,
+          sms_allowed.allowed AS sms_allowed
+        FROM sms_allowed
+      `
+    ]);
+    const result = results.at(-1);
+
+    return {
+      created: result[0]?.reservations_created === 1,
+      smsAllowed: result[0]?.sms_allowed === true
+    };
+  }
+
+  if (recipients.length && !reserveLocalSmsAttempts(ip, recipients)) {
+    return { created: false, smsAllowed: false };
+  }
+  return { created: saveLocalReservation(reservation), smsAllowed: true };
+}
+
+function saveLocalReservation(reservation) {
   const reservations = readReservations();
   const overlaps = reservations.some((existing) => {
     if (existing.date !== reservation.date) return false;
@@ -282,12 +430,22 @@ function saveReservation(reservation) {
   return true;
 }
 
-function getAvailableSlots(date, duration) {
+async function getAvailableSlots(date, duration) {
   const hours = getHoursForDate(date);
   if (!hours) return [];
 
   const parisNow = getParisDateTime();
-  const reservations = readReservations().filter((reservation) => reservation.date === date);
+  let reservations;
+  if (sql) {
+    reservations = await sql`
+      SELECT appointment_date::text AS date, start_minutes AS "startMinutes", duration
+      FROM reservations
+      WHERE appointment_date = ${date}::date
+    `;
+  } else {
+    if (!bookingStorageConfigured) throw new Error("The reservation database is not configured.");
+    reservations = readReservations().filter((reservation) => reservation.date === date);
+  }
   const slots = [];
 
   for (let start = hours.open; start + duration <= hours.close; start += 30) {
@@ -334,12 +492,13 @@ app.get("/api/services", (_request, response) => {
 
 app.get("/api/config", (_request, response) => {
   response.json({
-    turnstileEnabled: turnstileConfigured,
-    turnstileSiteKey: turnstileConfigured ? turnstileSiteKey : null
+    turnstileEnabled: turnstileConfigured && bookingStorageConfigured,
+    turnstileSiteKey: turnstileConfigured && bookingStorageConfigured ? turnstileSiteKey : null,
+    databaseConfigured: bookingStorageConfigured
   });
 });
 
-app.get("/api/availability", (request, response, next) => {
+app.get("/api/availability", async (request, response, next) => {
   try {
     const { date, service: serviceId } = request.query;
     const service = typeof serviceId === "string" && Object.hasOwn(services, serviceId)
@@ -349,11 +508,14 @@ app.get("/api/availability", (request, response, next) => {
     if (!isValidDate(date) || !service) {
       return response.status(400).json({ error: "Date ou prestation invalide." });
     }
+    if (!bookingStorageConfigured) {
+      return response.status(503).json({ error: "La base de données des réservations n'est pas configurée." });
+    }
 
     const today = getParisDateTime().date;
     if (date < today) return response.json({ slots: [] });
 
-    return response.json({ slots: getAvailableSlots(date, service.duration) });
+    return response.json({ slots: await getAvailableSlots(date, service.duration) });
   } catch (error) {
     return next(error);
   }
@@ -361,7 +523,7 @@ app.get("/api/availability", (request, response, next) => {
 
 app.post(
   "/api/reservations",
-  reservationLimiter,
+  bookingRateLimit,
   loadReservationInput,
   verifyTurnstileRequest,
   async (request, response, next) => {
@@ -375,7 +537,7 @@ app.post(
     }
 
     const today = getParisDateTime().date;
-    if (date < today || !getAvailableSlots(date, service.duration).includes(time)) {
+    if (date < today || !(await getAvailableSlots(date, service.duration)).includes(time)) {
       return response.status(409).json({ error: "Ce créneau n'est plus disponible. Choisissez-en un autre." });
     }
 
@@ -400,14 +562,15 @@ app.post(
     if (client) {
       recipients.push(reservation.phone);
       if (barberPhone) recipients.push(barberPhone);
-      if (!reserveSmsAttempts(request.ip, recipients)) {
-        return response.status(429).json({
-          error: "Limite atteinte : deux SMS maximum par heure pour cette adresse IP ou ce numéro."
-        });
-      }
     }
 
-    if (!saveReservation(reservation)) {
+    const creation = await createReservation(reservation, request.ip, recipients);
+    if (!creation.smsAllowed) {
+      return response.status(429).json({
+        error: "Limite atteinte : deux SMS maximum par heure pour cette adresse IP ou ce numéro."
+      });
+    }
+    if (!creation.created) {
       return response.status(409).json({ error: "Ce créneau vient d'être réservé. Choisissez-en un autre." });
     }
 

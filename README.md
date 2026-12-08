@@ -1,16 +1,10 @@
-# MAISON NOIRE — réservation
+# ZKR MOBILE KUTZ — réservation
 
-Site one-page responsive pour un barbier à domicile, avec disponibilité calculée côté serveur, vérification Cloudflare Turnstile, limitation des SMS et notifications Twilio.
+Site responsive de réservation pour un barbier à domicile. L’application utilise Express, Cloudflare Turnstile, Twilio et Neon PostgreSQL. Ses icônes sont des SVG à traits fins (1,5), sans emoji ni pictogramme Unicode.
 
-Les icônes de l’interface sont des SVG en ligne à traits fins (épaisseur 1,5), sans emoji ni pictogramme Unicode.
+## Développement local
 
-## Prérequis
-
-- Node.js 18 ou plus récent
-- Un compte Cloudflare Turnstile pour autoriser les réservations
-- Un compte Twilio et un numéro Twilio compatible SMS pour activer les notifications
-
-## Lancer le site
+Prérequis : Node.js 22 ou plus récent.
 
 ```powershell
 npm install
@@ -18,44 +12,48 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Ouvrir ensuite <http://localhost:3000>. Remplacez d'abord les deux valeurs Turnstile du fichier `.env` avec les clés du widget Cloudflare associé à votre domaine. Sans elles, le serveur refuse les réservations et les SMS.
+Sans `DATABASE_URL`, le serveur local utilise des fichiers JSON dans `data/`. Avec `DATABASE_URL`, il utilise Neon comme en production. Les réservations restent désactivées tant que les clés Turnstile ne sont pas renseignées.
 
-## Configurer Twilio
+## Préparer Neon et Vercel
 
-Dans la console Twilio, récupérer l’Account SID, l’Auth Token et le numéro Twilio expéditeur compatible SMS. Remplacer les exemples dans `.env` :
+1. Créez une base de données Neon et copiez sa chaîne de connexion PostgreSQL depuis **Connect**. Utilisez l’URL avec pooler proposée par Neon pour l’application serverless.
+2. Dans Neon **SQL Editor**, exécutez le contenu du fichier [`db/schema.sql`](./db/schema.sql). Cela crée les tables des réservations et des limites anti-abus.
+3. Dans Vercel, ouvrez le projet, puis **Settings → Environment Variables**. Ajoutez les variables ci-dessous pour l’environnement **Production** :
 
-```dotenv
-TWILIO_ACCOUNT_SID=AC...
-TWILIO_AUTH_TOKEN=...
-TWILIO_PHONE_NUMBER=+1...
-BARBER_PHONE=+33...
-BUSINESS_NAME=MAISON NOIRE
-TURNSTILE_SITE_KEY=...
-TURNSTILE_SECRET_KEY=...
-TURNSTILE_ALLOWED_HOSTNAME=example.com
+| Variable | Valeur |
+| --- | --- |
+| `DATABASE_URL` | Chaîne de connexion Neon |
+| `RATE_LIMIT_HASH_SECRET` | Secret aléatoire privé d’au moins 32 caractères |
+| `BUSINESS_NAME` | `ZKR MOBILE KUTZ` |
+| `TURNSTILE_SITE_KEY` | Clé publique du widget Cloudflare Turnstile |
+| `TURNSTILE_SECRET_KEY` | Clé secrète Turnstile |
+| `TURNSTILE_ALLOWED_HOSTNAME` | Domaine autorisé du site, sans `https://` |
+
+Vous pouvez générer un secret de limitation depuis PowerShell avec :
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-`BARBER_PHONE` est le numéro du coiffeur qui reçoit l’alerte. Les numéros doivent être au format international E.164 (par exemple `+33612345678`). Redémarrer le serveur après toute modification de `.env`. Ne jamais publier le fichier `.env` ni placer ces secrets dans `public/` ou dans le code JavaScript du navigateur.
+Ne collez jamais le secret Turnstile, la chaîne Neon ou les identifiants Twilio dans le code ou dans le chat. Ajoutez-les directement aux variables d’environnement Vercel. Seule la clé publique Turnstile est transmise au navigateur.
 
-En mode d’essai Twilio, les numéros destinataires doivent généralement être vérifiés dans la console Twilio. Les exigences d’enregistrement des expéditeurs dépendent du pays et du type de numéro.
+4. Pour activer les SMS, ajoutez aussi `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` et `BARBER_PHONE`. Les numéros doivent être au format international, par exemple `+33612345678`. Si Twilio n’est pas encore configuré, les réservations fonctionneront sans SMS.
+5. Vérifiez que le dépôt GitHub est relié au projet Vercel et que `main` est la branche de production, puis lancez **Redeploy** depuis Vercel ou poussez un nouveau commit. Les réservations ne seront ouvertes qu’après configuration de Neon et Turnstile.
 
-## Protection et validation
+Les variables peuvent aussi être copiées dans `.env` pour le développement local. Redémarrez le serveur après les avoir modifiées. Ne publiez jamais ce fichier.
 
-- Turnstile est affiché avant activation du bouton. Le serveur vérifie le jeton à usage unique auprès de Cloudflare, contrôle l’action `booking` lorsqu’elle est renvoyée et, si `TURNSTILE_ALLOWED_HOSTNAME` est défini, vérifie aussi le nom d’hôte. Seule la clé publique du widget est renvoyée au navigateur ; le secret reste côté serveur.
-- Les données du formulaire sont normalisées et validées côté serveur. Les téléphones sont normalisés puis contrôlés au format E.164. Le nom et l’adresse n’acceptent pas de balisage HTML ; les réponses sont affichées comme texte et non injectées dans le DOM.
-- Avec Twilio configuré, le serveur limite à deux tentatives d’envoi de SMS par heure, par IP et par numéro destinataire. Les compteurs sont conservés dans `data/sms-attempts.json`; les identifiants IP/téléphone du journal sont hachés et les entrées expirées sont purgées à la prochaine tentative. Les tentatives sont comptabilisées avant l’appel à Twilio, même si le fournisseur échoue.
-- Une limite générale supplémentaire bloque après cinq soumissions par IP en quinze minutes. Les créneaux occupés sont revérifiés et le contrôle des chevauchements est refait au moment d’écrire la réservation.
-- Des en-têtes CSP, anti-framing, anti-MIME-sniffing et de politique de référent sont appliqués par le serveur.
+## Fonctionnement en production
 
-## Fonctionnement
+- Vercel sert les fichiers de `public/` depuis son CDN et exécute Express pour l’API.
+- Neon conserve les réservations et les compteurs entre les instances serverless. L’application n’écrit pas les données de production sur le disque éphémère de Vercel.
+- Les créneaux occupés et les chevauchements sont revérifiés dans une transaction PostgreSQL verrouillée par date, évitant les réservations simultanées du même créneau.
+- Turnstile est vérifié côté serveur avant l’enregistrement.
+- Le serveur bloque après cinq soumissions par IP en quinze minutes et limite chaque IP et destinataire à deux SMS par heure. Les identifiants IP/téléphone des journaux anti-abus sont hachés ; les tentatives de plus de 24 heures sont supprimées lors d’une nouvelle soumission.
+- Les champs de formulaire sont normalisés et validés sur le serveur ; les valeurs affichées sont insérées comme texte, pas comme HTML.
+- Les en-têtes HTTP limitent le contenu chargé et interdisent l’intégration en iframe.
 
-- Les créneaux sont ouverts du mardi au vendredi de 09 h à 19 h et le samedi de 10 h à 17 h, à intervalles de 30 minutes ; le dimanche et le lundi sont fermés.
-- Les créneaux déjà réservés et les chevauchements de durée sont retirés par l’API avant affichage puis revérifiés lors de la réservation.
-- Les réservations sont enregistrées dans `data/reservations.json` (créé au premier rendez-vous) et ce fichier est ignoré par Git.
-- Le serveur tente d'envoyer un SMS de confirmation au client et une alerte au coiffeur. Une réservation reste enregistrée même si Twilio est momentanément indisponible ; l’interface le signale. Les SMS sont désactivés si les identifiants Twilio ne sont pas fournis.
+## Personnalisation avant lancement
 
-## Personnalisation avant mise en production
+Remplacez les photos Unsplash, les liens sociaux, les horaires, la zone de déplacement et les mentions légales de démonstration dans `public/`. Le nom de marque est « ZKR MOBILE KUTZ ». Renseignez aussi `BUSINESS_NAME=ZKR MOBILE KUTZ` dans Vercel. Le champ d’adresse est prêt pour une intégration Google Places, mais aucune clé Google n’est utilisée actuellement.
 
-Remplacer les photographies Unsplash et les liens sociaux de démonstration dans `public/index.html` / `public/styles.css`, vérifier la zone de déplacement et les horaires, et ajouter les vraies mentions légales. Le champ d’adresse est prêt pour une intégration Google Places (`autocomplete="street-address"`), mais aucune clé Google n’est requise pour le fonctionnement actuel.
-
-Le stockage JSON et le compteur de limitation local conviennent à une démonstration ou à un petit déploiement mono-instance. Pour un déploiement multi-instance, migrer les réservations et le journal de quotas vers une base transactionnelle et un stockage partagé/atomique, et remplacer le compteur express en mémoire par un store partagé. Derrière un reverse proxy, ne configurez `trust proxy` qu'avec les adresses exactes de vos proxies. Configurer également HTTPS et remplacer les valeurs d’exemple avant publication.
+Après publication, testez une réservation sur le domaine de production et vérifiez les journaux Vercel ainsi que la ligne créée dans Neon. En mode d’essai Twilio, les numéros destinataires doivent souvent être vérifiés au préalable.
