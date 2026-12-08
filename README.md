@@ -25,9 +25,11 @@ Sans `DATABASE_URL`, le serveur local utilise des fichiers JSON dans `data/`. Av
 | `DATABASE_URL` | Chaîne de connexion Neon |
 | `RATE_LIMIT_HASH_SECRET` | Secret aléatoire privé d’au moins 32 caractères |
 | `BUSINESS_NAME` | `Zkr Mobile Kutz` |
-| `TURNSTILE_SITE_KEY` | Clé publique du widget Cloudflare Turnstile |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Clé publique du widget Cloudflare Turnstile |
 | `TURNSTILE_SECRET_KEY` | Clé secrète Turnstile |
 | `TURNSTILE_ALLOWED_HOSTNAME` | Domaine autorisé du site, sans `https://` |
+
+Turnstile est facultatif : sans `TURNSTILE_SECRET_KEY`, le widget est masqué et l’API ignore la vérification, tout en conservant la limitation de débit et les validations serveur. Dès que la clé secrète est ajoutée, la vérification est requise automatiquement ; configurez alors aussi la clé publique `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
 
 Vous pouvez générer un secret de limitation depuis PowerShell avec :
 

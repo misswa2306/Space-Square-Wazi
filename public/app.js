@@ -8,6 +8,7 @@ const turnstileStatus = document.querySelector("#turnstile-status");
 const submitButton = form.querySelector('button[type="submit"]');
 let turnstileWidgetId;
 let turnstileToken = "";
+let turnstileRequired = false;
 
 submitButton.disabled = true;
 
@@ -37,7 +38,7 @@ function setTurnstileStatus(text, kind = "") {
 
 function resetTurnstile() {
   turnstileToken = "";
-  submitButton.disabled = true;
+  submitButton.disabled = turnstileRequired;
   if (turnstileWidgetId !== undefined && window.turnstile) {
     window.turnstile.reset(turnstileWidgetId);
   }
@@ -51,11 +52,17 @@ async function initializeTurnstile() {
       setTurnstileStatus("Base de données non configurée. Les réservations seront activées après la configuration de Neon.", "error");
       return;
     }
-    if (!config.turnstileEnabled || !config.turnstileSiteKey) {
-      setTurnstileStatus("Protection anti-robot non configurée. La réservation est temporairement indisponible.", "error");
+    if (!config.turnstileEnabled) {
+      turnstileContainer.closest(".turnstile-wrap").hidden = true;
+      submitButton.disabled = false;
+      return;
+    }
+    if (!config.turnstileSiteKey) {
+      setTurnstileStatus("La clé publique Turnstile n'est pas configurée. La réservation est temporairement indisponible.", "error");
       return;
     }
 
+    turnstileRequired = true;
     const script = document.createElement("script");
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;

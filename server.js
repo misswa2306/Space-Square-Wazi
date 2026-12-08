@@ -19,9 +19,9 @@ const smsLimit = 2;
 const bookingLimit = 5;
 const bookingWindowMs = 15 * 60 * 1000;
 const sql = process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null;
-const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY;
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY;
 const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY;
-const turnstileConfigured = Boolean(turnstileSiteKey && turnstileSecretKey);
+const turnstileEnabled = Boolean(turnstileSecretKey);
 const bookingStorageConfigured = Boolean(sql) || !process.env.VERCEL;
 const hasAnyTwilioSetting = Boolean(
   process.env.TWILIO_ACCOUNT_SID || process.env.TWILIO_AUTH_TOKEN || process.env.TWILIO_PHONE_NUMBER
@@ -148,7 +148,7 @@ function loadReservationInput(request, response, next) {
 }
 
 async function verifyTurnstile(token, remoteIp) {
-  if (!turnstileConfigured || typeof token !== "string" || token.length === 0 || token.length > 2048) {
+  if (!turnstileSecretKey || typeof token !== "string" || token.length === 0 || token.length > 2048) {
     return false;
   }
 
@@ -177,9 +177,7 @@ async function verifyTurnstileRequest(request, response, next) {
   if (!bookingStorageConfigured) {
     return response.status(503).json({ error: "La base de données des réservations n'est pas configurée." });
   }
-  if (!turnstileConfigured) {
-    return response.status(503).json({ error: "La protection anti-bot n'est pas configurée. La réservation est temporairement indisponible." });
-  }
+  if (!turnstileEnabled) return next();
 
   try {
     const valid = await verifyTurnstile(request.reservationInput.turnstileToken, request.ip);
@@ -492,8 +490,8 @@ app.get("/api/services", (_request, response) => {
 
 app.get("/api/config", (_request, response) => {
   response.json({
-    turnstileEnabled: turnstileConfigured && bookingStorageConfigured,
-    turnstileSiteKey: turnstileConfigured && bookingStorageConfigured ? turnstileSiteKey : null,
+    turnstileEnabled: turnstileEnabled && bookingStorageConfigured,
+    turnstileSiteKey: turnstileEnabled && bookingStorageConfigured ? turnstileSiteKey || null : null,
     databaseConfigured: bookingStorageConfigured
   });
 });
