@@ -1,8 +1,8 @@
 {
-  "name": "maison-noire-reservation",
+  "name": "zkr-mobile-kutz-reservation",
   "version": "1.0.0",
   "private": true,
-  "description": "Site de réservation pour un service de barbier à domicile.",
+  "description": "Site de réservation pour le barbier à domicile Zkr Mobile Kutz.",
   "engines": {
     "node": ">=22"
   },

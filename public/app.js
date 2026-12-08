@@ -11,9 +11,9 @@ let turnstileToken = "";
 
 submitButton.disabled = true;
 
-function getTodayInParis() {
+function getTodayInMontreal() {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Paris",
+    timeZone: "America/Toronto",
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
@@ -23,7 +23,7 @@ function getTodayInParis() {
 }
 
 document.querySelector("#year").textContent = new Date().getFullYear();
-dateInput.min = getTodayInParis();
+dateInput.min = getTodayInMontreal();
 
 function setMessage(text, kind = "") {
   message.textContent = text;
@@ -166,7 +166,7 @@ form.addEventListener("submit", async (event) => {
 
     setMessage(`Merci ${payload.name} — votre rendez-vous est confirmé pour le ${result.reservation.date} à ${result.reservation.time}.${smsNote}`, "success");
     form.reset();
-    dateInput.min = getTodayInParis();
+    dateInput.min = getTodayInMontreal();
     timeSelect.disabled = true;
     timeSelect.innerHTML = '<option value="" selected>Choisir d’abord une date</option>';
   } catch (error) {

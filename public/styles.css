@@ -20,8 +20,7 @@ button, input, select { font: inherit; }
 
 .site-header { height: 82px; padding: 0 7.2%; position: absolute; z-index: 3; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,.12); }
 .brand { display: inline-flex; gap: 12px; align-items: center; }
-.brand-mark { width: 35px; height: 35px; border: 1px solid var(--gold); color: var(--gold); display: grid; place-items: center; position: relative; font: 16px var(--serif); letter-spacing: -4px; padding-right: 4px; }
-.brand-mark span { position: absolute; font-size: 10px; transform: translate(6px, 5px); }
+.brand-mark { width: 35px; height: 35px; border: 1px solid var(--gold); color: var(--gold); display: grid; place-items: center; font: 12px var(--serif); letter-spacing: -.08em; padding-right: .08em; }
 .brand-name { font-size: 10px; letter-spacing: .22em; font-weight: 600; }
 .main-nav { display: flex; gap: 38px; align-items: center; font-size: 11px; letter-spacing: .08em; }
 .main-nav a:not(.nav-cta) { color: #d0cec7; transition: color .2s ease; }

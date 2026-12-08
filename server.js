@@ -128,7 +128,7 @@ function loadReservationInput(request, response, next) {
     return response.status(400).json({ error: "Saisissez une adresse complète valide." });
   }
   if (!phone) {
-    return response.status(400).json({ error: "Utilisez un numéro au format international E.164, par exemple +33612345678." });
+    return response.status(400).json({ error: "Utilisez un numéro au format international E.164, par exemple +15145550100." });
   }
   if (typeof body.time !== "string" || !/^\d{2}:\d{2}$/.test(body.time)) {
     return response.status(400).json({ error: "Choisissez un créneau disponible." });
@@ -202,9 +202,9 @@ function getHoursForDate(date) {
   return openingHours[day] || null;
 }
 
-function getParisDateTime() {
+function getBusinessDateTime() {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Paris",
+    timeZone: "America/Toronto",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -434,7 +434,7 @@ async function getAvailableSlots(date, duration) {
   const hours = getHoursForDate(date);
   if (!hours) return [];
 
-  const parisNow = getParisDateTime();
+  const businessNow = getBusinessDateTime();
   let reservations;
   if (sql) {
     reservations = await sql`
@@ -449,7 +449,7 @@ async function getAvailableSlots(date, duration) {
   const slots = [];
 
   for (let start = hours.open; start + duration <= hours.close; start += 30) {
-    if (date === parisNow.date && start <= parisNow.minutes) continue;
+    if (date === businessNow.date && start <= businessNow.minutes) continue;
     const end = start + duration;
     const overlaps = reservations.some((reservation) => {
       const reservedStart = reservation.startMinutes;
@@ -512,7 +512,7 @@ app.get("/api/availability", async (request, response, next) => {
       return response.status(503).json({ error: "La base de données des réservations n'est pas configurée." });
     }
 
-    const today = getParisDateTime().date;
+    const today = getBusinessDateTime().date;
     if (date < today) return response.json({ slots: [] });
 
     return response.json({ slots: await getAvailableSlots(date, service.duration) });
@@ -536,7 +536,7 @@ app.post(
       return response.status(400).json({ error: "Créneau invalide." });
     }
 
-    const today = getParisDateTime().date;
+    const today = getBusinessDateTime().date;
     if (date < today || !(await getAvailableSlots(date, service.duration)).includes(time)) {
       return response.status(409).json({ error: "Ce créneau n'est plus disponible. Choisissez-en un autre." });
     }
@@ -575,7 +575,8 @@ app.post(
     }
 
     if (client) {
-      const dateLabel = new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", {
+      const dateLabel = new Date(`${date}T12:00:00`).toLocaleDateString("fr-CA", {
+        timeZone: "America/Toronto",
         weekday: "long",
         day: "numeric",
         month: "long"
