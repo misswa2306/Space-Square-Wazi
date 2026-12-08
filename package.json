@@ -4,7 +4,7 @@
   "private": true,
   "description": "Site de réservation pour le barbier à domicile Zkr Mobile Kutz.",
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "scripts": {
     "start": "node server.js",
