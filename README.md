@@ -1,4 +1,4 @@
-# ZKR MOBILE KUTZ — réservation
+# Zkr Mobile Kutz — réservation
 
 Site responsive de réservation pour un barbier à domicile. L’application utilise Express, Cloudflare Turnstile, Twilio et Neon PostgreSQL. Ses icônes sont des SVG à traits fins (1,5), sans emoji ni pictogramme Unicode.
 
@@ -24,7 +24,7 @@ Sans `DATABASE_URL`, le serveur local utilise des fichiers JSON dans `data/`. Av
 | --- | --- |
 | `DATABASE_URL` | Chaîne de connexion Neon |
 | `RATE_LIMIT_HASH_SECRET` | Secret aléatoire privé d’au moins 32 caractères |
-| `BUSINESS_NAME` | `ZKR MOBILE KUTZ` |
+| `BUSINESS_NAME` | `Zkr Mobile Kutz` |
 | `TURNSTILE_SITE_KEY` | Clé publique du widget Cloudflare Turnstile |
 | `TURNSTILE_SECRET_KEY` | Clé secrète Turnstile |
 | `TURNSTILE_ALLOWED_HOSTNAME` | Domaine autorisé du site, sans `https://` |
@@ -54,6 +54,6 @@ Les variables peuvent aussi être copiées dans `.env` pour le développement lo
 
 ## Personnalisation avant lancement
 
-Remplacez les photos Unsplash, les liens sociaux, les horaires, la zone de déplacement et les mentions légales de démonstration dans `public/`. Le nom de marque est « ZKR MOBILE KUTZ ». Renseignez aussi `BUSINESS_NAME=ZKR MOBILE KUTZ` dans Vercel. Le champ d’adresse est prêt pour une intégration Google Places, mais aucune clé Google n’est utilisée actuellement.
+Remplacez les photos Unsplash, les liens sociaux, les horaires, la zone de déplacement et les mentions légales de démonstration dans `public/`. Le nom de marque est « Zkr Mobile Kutz ». Renseignez aussi `BUSINESS_NAME=Zkr Mobile Kutz` dans Vercel. Le champ d’adresse est prêt pour une intégration Google Places, mais aucune clé Google n’est utilisée actuellement.
 
 Après publication, testez une réservation sur le domaine de production et vérifiez les journaux Vercel ainsi que la ligne créée dans Neon. En mode d’essai Twilio, les numéros destinataires doivent souvent être vérifiés au préalable.

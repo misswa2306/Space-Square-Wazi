@@ -10,7 +10,7 @@ const twilio = require("twilio");
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
-const businessName = process.env.BUSINESS_NAME || "ZKR MOBILE KUTZ";
+const businessName = process.env.BUSINESS_NAME || "Zkr Mobile Kutz";
 const dataDirectory = path.join(__dirname, "data");
 const reservationsFile = path.join(dataDirectory, "reservations.json");
 const smsAttemptsFile = path.join(dataDirectory, "sms-attempts.json");
